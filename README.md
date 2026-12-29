@@ -123,6 +123,7 @@ PlayVault itself is MIT licensed (see `LICENSE`).
 - `evault/gog.py`: wraps [gogdl](https://github.com/Heroic-Games-Launcher/heroic-gogdl) + GOG's web APIs (library, gamesdb art, builds, cloud saves)
 - `evault/jobs.py`: download queue with progress parsed from legendary's / gogdl's output
 - `evault/ratings.py`: Steam match + reviews, ProtonDB, Deck status, AreWeAntiCheatYet
+- `evault/toolenv.py`: reinstalls the Epic/Amazon clients when a SteamOS update changes Python
 - `evault/launcher.py`: cloud-save sync, fresh Epic auth, `umu-run game.exe` with the chosen Proton (the exe itself on Windows), playtime
 - `evault/host.py`: the few OS differences (starting/stopping process trees, pid checks, Windows folders); everything else is shared
 - `evault/steam.py`: writes Steam `shortcuts.vdf` entries + grid/hero/logo artwork

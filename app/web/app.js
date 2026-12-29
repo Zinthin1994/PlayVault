@@ -799,7 +799,8 @@ function libTopHtml() {
       <button class="btn primary small focusable" data-action="steamApply" data-fid="ban:steam">Restart Steam now</button></div>`;
   }
   banners += updateBannerHtml(st.update);
-  if (st.library.refreshing) banners += `<div class="banner"><div class="spinner"></div><div class="grow">Syncing your ${[st.accounts.epic && 'Epic', st.accounts.gog && 'GOG', st.accounts.amazon && 'Amazon'].filter(Boolean).join(', ')} library...</div></div>`;
+  if (st.repairing) banners += `<div class="banner"><div class="spinner"></div><div class="grow">Reinstalling the Epic and Amazon clients after a system update - this takes a minute...</div></div>`;
+  else if (st.library.refreshing) banners += `<div class="banner"><div class="spinner"></div><div class="grow">Syncing your ${[st.accounts.epic && 'Epic', st.accounts.gog && 'GOG', st.accounts.amazon && 'Amazon'].filter(Boolean).join(', ')} library...</div></div>`;
   if (st.library.error) banners += `<div class="banner error"><div class="grow">Library sync failed: ${esc(st.library.error)}</div>
     <button class="btn small focusable" data-action="refreshLib" data-fid="ban:retry">Retry</button></div>`;
   if (st.ratings_pending > 0 && st.settings.ratings_enabled) banners += `<div class="banner"><div class="spinner"></div>
@@ -940,9 +941,11 @@ function detailParts(d) {
   } else if (rv && rv.total) {
     const sdb = d.rating && d.rating.sdb;
     tiles += t('Rating', `<span class="${sdbClass(sdb).replace('r-', 'rt-')}">${sdb}%</span> <span class="v-sub">${fmtCount(rv.total)} reviews</span>`,
-      `${esc(rv.desc)} · ${rv.pct}% positive of ${rv.total.toLocaleString()} ${st.settings.reviews_language === 'all' ? '' : 'English '}Steam reviews${d.steam_name ? ` · ${esc(d.steam_name)}` : ''}`, matchAttrs);
+      `${esc(rv.desc)} · ${rv.pct}% positive of ${rv.total.toLocaleString()} ${rv.lang === 'english' ? 'English ' : ''}Steam reviews${d.steam_name ? ` · ${esc(d.steam_name)}` : ''}`, matchAttrs);
   } else if (d.steam_appid && rv) {
     tiles += t('Rating', unknown, `No Steam reviews yet${d.steam_name ? ` · ${esc(d.steam_name)}` : ''}`, matchAttrs);
+  } else if (d.steam_appid && d.ratings_status === 'ok') {
+    tiles += t('Rating', unknown, 'Steam has no review score for this game', matchAttrs);
   } else {
     tiles += t('Rating', '<span class="spinner"></span>', 'Looking up on Steam...');
   }

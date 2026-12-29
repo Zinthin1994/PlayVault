@@ -67,6 +67,15 @@ Remove-Item -Recurse -Force (Join-Path $Root 'update'), (Join-Path $Root 'app.pr
 # ------------------------------------------------------------------ python + legendary
 Bold 'Setting up Python environment with legendary (Epic client)'
 $VenvPy = Join-Path $Root 'venv\Scripts\python.exe'
+if (Test-Path $VenvPy) {
+    # the Python it was made with may have been uninstalled or replaced since
+    $works = $false
+    try { & $VenvPy -m pip --version | Out-Null; $works = $LASTEXITCODE -eq 0 } catch { }
+    if (-not $works) {
+        Warn 'The Python environment no longer works, rebuilding it'
+        Remove-Item -Recurse -Force (Join-Path $Root 'venv')
+    }
+}
 if (-not (Test-Path $VenvPy)) {
     & $Py.Exe @($Py.Args) -m venv (Join-Path $Root 'venv')
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $VenvPy)) { Die 'Could not create a Python venv' }

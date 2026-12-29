@@ -72,6 +72,11 @@ rm -rf "$ROOT/update" "$ROOT/app.prev"
 
 # ------------------------------------------------------------------ python + legendary
 bold "Setting up Python environment with legendary (Epic client)"
+# a SteamOS update can bring a newer Python, which leaves the old venv without its packages
+if [ -d "$ROOT/venv" ] && ! "$ROOT/venv/bin/python" -m pip --version >/dev/null 2>&1; then
+  warn "The Python environment no longer works (system update?), rebuilding it"
+  rm -rf "$ROOT/venv"
+fi
 if [ ! -x "$ROOT/venv/bin/python" ]; then
   if ! python3 -m venv "$ROOT/venv"; then
     warn "venv with pip failed, bootstrapping pip manually"

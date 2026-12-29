@@ -106,7 +106,7 @@ def ensure_installed():
         log.info('%s nile (Amazon Games client) in the PlayVault venv', 'Repairing' if broken else 'Installing')
         try:
             p = subprocess.run([py, '-m', 'pip', 'install', '--quiet', '--upgrade'] +
-                               (['--force-reinstall', '--no-deps'] if broken else []) + [NILE_URL],
+                               (['--force-reinstall'] if broken else []) + [NILE_URL],
                                capture_output=True, text=True, timeout=600, stdin=subprocess.DEVNULL,
                                **host.hidden_kwargs())
             if p.returncode != 0:

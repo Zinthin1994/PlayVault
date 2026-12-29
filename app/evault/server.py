@@ -12,7 +12,7 @@ import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import VERSION, amazon, gog, host, legendary, paths, proton, ratings as ratings_mod, remote, steam, store, system, umu
+from . import VERSION, amazon, gog, host, legendary, paths, proton, ratings as ratings_mod, remote, steam, store, system, toolenv, umu
 from .jobs import JobManager
 from .updater import Updater
 from .util import read_json, write_json, pid_alive, log
@@ -61,6 +61,7 @@ class App:
         self.library_status = {'refreshing': False, 'error': None,
                                'updated': legendary.library_index().get('updated', 0)}
         self.steam_cache = (0, {})
+        self.repairing = False
         self.legendary_version = None
         self.gogdl_version = None
         self.nile_version = None
@@ -84,7 +85,23 @@ class App:
             self.version += 1
 
     # ------------------------------------------------------------ background
+    def _repair_tools(self):
+        """After a SteamOS update with a new Python: get the Epic and Amazon clients going again."""
+        if not toolenv.needed():
+            return
+        self.repairing = True
+        self.bump()
+        try:
+            if toolenv.repair():
+                self.legendary_version = legendary.version()
+        except Exception as e:
+            log.warning('Reinstalling the store clients failed: %r', e)
+        finally:
+            self.repairing = False
+            self.bump()
+
     def _startup(self):
+        self._repair_tools()
         self.legendary_version = legendary.version()
         self.gogdl_version = gog.version()
         self.nile_version = amazon.version() if amazon.ensure_installed() else None
@@ -111,7 +128,7 @@ class App:
         while True:
             time.sleep(15)
             idle = time.time() - self.last_request
-            if idle > IDLE_EXIT_SECONDS and not self.jobs.busy():
+            if idle > IDLE_EXIT_SECONDS and not self.jobs.busy() and not self.repairing:
                 log.info('Idle with no jobs, exiting')
                 os._exit(0)
 
@@ -142,7 +159,12 @@ class App:
         self.bump()
         errors = []
         try:
-            if legendary.user():
+            self._repair_tools()
+            broken = toolenv.needed()
+            if broken and (legendary.user() or amazon.user()):
+                errors.append('the Epic and Amazon clients need to be reinstalled after a system update - '
+                              'check your internet connection and retry')
+            if legendary.user() and not broken:
                 try:
                     legendary.refresh_library(force)
                 except Exception as e:
@@ -154,7 +176,7 @@ class App:
                 except Exception as e:
                     log.warning('GOG library refresh failed: %r', e)
                     errors.append(f'GOG: {e}')
-            if amazon.user():
+            if amazon.user() and not broken:
                 try:
                     amazon.refresh_library(force)
                     amazon.refresh_updates(force=True)
@@ -641,6 +663,7 @@ class App:
             'platform': 'windows' if paths.IS_WINDOWS else 'linux',
             'library': self.library_status,
             'ratings_pending': self.ratings.pending(),
+            'repairing': self.repairing,
             'running': self.running(),
             'jobs_active': len(active),
             'job_current': next((j for j in active if j['status'] == 'running'), None),
@@ -935,12 +958,12 @@ def route(method, p, q, body):
         sid = body.get('steam_appid')
         sid = int(sid) if sid else None
         store.update_game(p[1], {'steam_appid': sid, 'umu_gameid': ''})
-        a.ratings.request(p[1], a.title(p[1]), _namespace(p[1]), force=True, steam_appid=sid, hint=_steam_hint(p[1]))
+        a.ratings.request(p[1], a.title(p[1]), _namespace(p[1]), rematch=True, steam_appid=sid, hint=_steam_hint(p[1]))
         a.bump()
         return {'ok': True}
     if n == 3 and p[0] == 'game' and p[2] == 'ratings':
         g = store.get_game(p[1])
-        a.ratings.request(p[1], a.title(p[1]), _namespace(p[1]), force=True,
+        a.ratings.request(p[1], a.title(p[1]), _namespace(p[1]), rematch=True,
                           steam_appid=g.get('steam_appid'), hint=_steam_hint(p[1]))
         return {'ok': True}
     if p == ['ratings', 'refresh']:

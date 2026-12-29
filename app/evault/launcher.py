@@ -21,7 +21,7 @@ import subprocess
 import sys
 import time
 
-from . import amazon, gog, host, legendary, paths, proton, store, umu
+from . import amazon, gog, host, legendary, paths, proton, store, toolenv, umu
 from .util import read_json, write_json
 
 _child = None
@@ -176,6 +176,9 @@ def launch_amazon(app_name, extra, log):
 
 
 def launch(app_name, extra, log):
+    if not gog.is_gog(app_name) and toolenv.needed():
+        log('The system Python was updated - reinstalling the store clients first...')
+        log('Done.' if toolenv.repair() else 'That failed - see the messages below.')
     if amazon.is_amazon(app_name):
         return launch_amazon(app_name, extra, log)
     if gog.is_gog(app_name):

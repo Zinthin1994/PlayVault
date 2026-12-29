@@ -4,9 +4,10 @@ jobs:
   unittest:
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        python: ['3.9', '3.12']   # 3.9 = the oldest the installers accept
+        os: [ubuntu-24.04, windows-latest]   # 26.04 has no Python 3.9
+        python: ['3.9', '3.12', '3.14']   # 3.9 = the oldest the installers accept, 3.14 = current SteamOS
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
